@@ -260,8 +260,15 @@ static void render_frame(struct wayeyes *e) {
         buf->data, CAIRO_FORMAT_ARGB32, width, height, buf->stride);
     cairo_t *cr = cairo_create(surface);
 
-    cairo_set_source_rgb(cr, 0.85, 0.85, 0.85);
+    /* Clear to fully transparent. Painting alpha=0 under the default OVER
+     * operator would be a no-op (dst stays unchanged), so we need SOURCE
+     * to actually overwrite the buffer -- it's reused across frames and
+     * still holds whatever was drawn into it last time. */
+    cairo_save(cr);
+    cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
+    cairo_set_source_rgba(cr, 0, 0, 0, 0);
     cairo_paint(cr);
+    cairo_restore(cr); /* back to the default OVER operator for the eyes */
 
     double margin = width * 0.08;
     double eye_w = (width - margin * 3) / 2.0;

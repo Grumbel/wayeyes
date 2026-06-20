@@ -81,6 +81,23 @@ WAYLAND_DISPLAY=wayland-test ./build/wayeyes
   `wl_pointer.motion`/`enter`/`leave` event and whenever the toplevel
   is resized — there's no timer or animation loop, it's purely
   event-driven.
+- The window background is fully transparent: each frame clears the
+  `ARGB32` buffer to alpha 0 (with `CAIRO_OPERATOR_SOURCE`, since
+  painting alpha 0 under the default OVER operator is a no-op and
+  wouldn't actually erase the previous frame) before drawing the
+  opaque eye shapes on top. The surface never sets an opaque region,
+  so the compositor alpha-blends the whole thing against whatever is
+  behind the window.
+
+  **Caveat:** some compositors (notably GNOME/Mutter) draw their own
+  server-side decoration frame around toplevels that don't negotiate
+  client-side decorations, which will show up as an opaque box around
+  the transparent eyes. wlroots-based compositors (sway, Hyprland,
+  river, ...) don't do this by default, so the window will look exactly
+  like the eyes with nothing else. If you want decoration-free
+  transparency everywhere, the next step would be requesting client-
+  side mode via the `xdg-decoration` protocol — happy to add that if
+  you run into it.
 
 `xdg-shell-client-protocol.h` / `xdg-shell-protocol.c` are generated at
 build time by `wayland-scanner` from the `xdg-shell.xml` shipped in the
