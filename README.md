@@ -13,6 +13,16 @@ the mouse while it's hovering over the window, and look straight ahead
 otherwise. This is a Wayland design/security property (no app should be
 able to spy on where you're pointing elsewhere on the screen), not a bug.
 
+## Touchscreens
+
+Wayland treats touch as a separate device class from mice: a
+touch-only display sends `wl_touch` events, never `wl_pointer` ones.
+`wayeyes` binds and listens to both, so a finger on the screen tracks
+the eyes exactly like hovering a mouse would. Only the first
+simultaneous touch point is tracked (extra fingers are ignored so the
+eyes don't jump between them), and lifting the finger returns the eyes
+to looking straight ahead, same as the mouse leaving the window.
+
 ## Controls
 
 The window is intentionally borderless (no titlebar), so:
@@ -28,6 +38,32 @@ drag off to the compositor — the same mechanism GTK/Qt client-side
 decorations use when you drag a titlebar. The Escape handler reads raw
 evdev keycodes directly (no `libxkbcommon` dependency) since Escape's
 physical scancode is the same across virtually every keyboard layout.
+
+## `-f` / `--fullscreen`
+
+```sh
+./wayeyes --fullscreen
+```
+
+Requests a real fullscreen `xdg_toplevel` via the standard
+`xdg_toplevel.set_fullscreen` request (no layer-shell trickery — this
+works on GNOME too, not just wlroots compositors). The drawn eyes stay
+at their normal small size and are centered on the screen; everything
+else stays fully transparent, same as windowed mode.
+
+A side effect worth knowing: because the *surface* now covers the whole
+output, ordinary `wl_pointer` motion events cover the whole screen too —
+so the eyes end up tracking the cursor anywhere on screen, not just
+within a small window. This is standard fullscreen-app behavior (like a
+game or video player owning input while fullscreen), not a background
+overlay hack, so other windows are inaccessible until you exit. Escape
+or right-click closes it as usual.
+
+If you'd rather have a non-blocking version that lets clicks pass
+through to whatever's behind it (at the cost of the eyes only reacting
+near their own small, centered area instead of the whole screen), that's
+a separate trade-off involving `wl_surface_set_input_region` — ask if
+you want that variant instead.
 
 ## Building
 
